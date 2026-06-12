@@ -1,0 +1,723 @@
+/*-- scss:defaults --*/
+// =====================================================================
+//  CU Boulder × Metropolis  —  Quarto reveal.js theme
+//  Replicates the cubeamer (metropolis) look:
+//  light slides, dark title/standout, CU gold accents, Fira type.
+//  Colors taken straight from the beamer class.
+// =====================================================================
+
+// ---- Fonts (Hanken Grotesk — humanist, close to CU Boulder's brand sans) ----
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Fira+Mono:wght@400;500&display=swap');
+
+// ---- CU Boulder palette ----
+$cu-gold:   #CFB87C;   // official CU gold — accents, progress, rules
+$cu-gold-track: #ECE6D4;
+$cu-black:  #000000;
+$cu-ink:    #1B1D1E;   // near-black body text
+$cu-dark:   #565A5C;   // dark gray
+$cu-light:  #A2A4A3;   // light gray
+$cu-white:  #FFFFFF;
+$cu-blue:   #1D70A1;   // deepened "myblue" — 5.4:1 on white, AA for block titles & links
+
+// ---- reveal.js core variables ----
+$font-family-sans-serif: "Hanken Grotesk", system-ui, -apple-system, sans-serif !default;
+$font-family-monospace:  "Fira Mono", ui-monospace, monospace !default;
+$presentation-font-size-root: 40px !default;
+$presentation-line-height: 1.45 !default;
+
+$body-bg:    $cu-white !default;
+$body-color: $cu-ink !default;
+$link-color: $cu-blue !default;
+$link-color-hover: lighten($cu-blue, 8%) !default;
+$selection-bg: rgba($cu-gold, 0.4) !default;
+$selection-color: $cu-ink !default;
+
+// Headings — Hanken Grotesk, semibold, display-size tracking
+// (text faces are spaced for ~16px; at slide sizes they need tightening)
+$presentation-heading-font: "Hanken Grotesk", system-ui, sans-serif !default;
+$presentation-heading-color: $cu-ink !default;
+$presentation-heading-font-weight: 600 !default;
+$presentation-heading-letter-spacing: -0.018em !default;
+$presentation-h1-font-size: 2.1em !default;
+$presentation-h2-font-size: 1.55em !default;
+$presentation-h3-font-size: 1.15em !default;
+$presentation-h4-font-size: 1.0em !default;
+
+// Code — same white as the slide background; the editor card's border
+// provides the separation, and gold marks the active line
+$code-block-bg: $cu-white !default;
+$code-color: $cu-dark !default;
+
+/*-- scss:rules --*/
+// =====================================================================
+//  Structural rules
+// =====================================================================
+
+.reveal {
+  letter-spacing: 0;
+}
+
+// Body copy: slight negative tracking at display sizes, proper kerning
+// and ligatures. Code keeps its natural monospace rhythm.
+.reveal .slides {
+  letter-spacing: -0.01em;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  text-rendering: optimizeLegibility;
+}
+.reveal .slides pre,
+.reveal .slides code,
+.reveal .slides .cm-editor {
+  letter-spacing: 0;
+}
+
+// ---- Frame title: gold rule underneath (the Metropolis separator) ----
+.reveal .slides section h2 {
+  font-weight: 600;
+  line-height: 1.18;
+  padding-bottom: 0.28em;
+  margin-bottom: 0.7em;
+  border-bottom: 2px solid $cu-gold-track;
+  position: relative;
+}
+// gold "progress" segment on the title rule
+.reveal .slides section h2::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 2px;
+  width: 42%;
+  background: $cu-gold;
+}
+
+// ---- Bullet lists: small gold round markers (softer than squares) ----
+.reveal .slides section ul {
+  list-style: none;
+  margin-left: 0;
+}
+.reveal .slides section ul li {
+  position: relative;
+  padding-left: 1.2em;
+  margin-bottom: 0.55em;
+}
+.reveal .slides section ul li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.5em;
+  width: 0.36em;
+  height: 0.36em;
+  border-radius: 50%;
+  background: $cu-gold;
+}
+.reveal .slides section ol { margin-left: 1.1em; }
+.reveal .slides section ol li::marker { color: $cu-gold; font-weight: 600; }
+
+// ---- Links / emphasis accents ----
+.reveal .slides section a { text-decoration: none; border-bottom: 1px solid rgba($cu-blue, 0.4); }
+.reveal strong { font-weight: 600; }
+.reveal em { color: $cu-dark; }
+
+// =====================================================================
+//  Outline (TOC) slide — numbered list, gold numerals, dark text
+//  (overrides reveal's blue link colour)
+// =====================================================================
+.reveal section#TOC nav[role="doc-toc"] > ul {
+  list-style: none;
+  counter-reset: toc;
+  margin: 0.5em 0 0;
+}
+.reveal section#TOC nav[role="doc-toc"] > ul > li {
+  counter-increment: toc;
+  font-size: 1.5em;
+  margin-bottom: 0.6em;
+  padding-left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7em;
+}
+.reveal section#TOC nav[role="doc-toc"] > ul > li::before {
+  content: counter(toc);
+  position: static;
+  width: auto;
+  height: auto;
+  border-radius: 0;
+  background: none;
+  color: $cu-gold;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.reveal section#TOC a {
+  color: $cu-ink;
+  border-bottom: none;
+}
+.reveal section#TOC a:hover { color: $cu-gold; }
+
+// =====================================================================
+//  Title slide  (set data-background-color="#000000" in YAML)
+// =====================================================================
+#title-slide,
+.reveal section.title-slide {
+  text-align: left;
+}
+#title-slide .title {
+  color: $cu-white;
+  font-weight: 500;
+  font-size: 2.6em;
+  line-height: 1.05;
+  letter-spacing: -0.018em;
+  margin-bottom: 0.1em;
+}
+#title-slide .subtitle {
+  color: $cu-gold;
+  font-weight: 400;          // 300 thins out on dark projector backgrounds
+  font-size: 1.2em;
+  margin: 0.2em 0 0;
+}
+// Authors: left-aligned row flush with the title (not Quarto's centred grid)
+#title-slide .quarto-title-authors {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: baseline;
+  text-align: left;
+  gap: 0.35em 2.4em;
+  padding: 0;
+  grid-template-columns: none;
+}
+#title-slide .quarto-title-author {
+  text-align: left;
+  margin: 0;
+}
+#title-slide .author,
+#title-slide .quarto-title-author-name {
+  color: $cu-white;
+  font-weight: 500;
+  font-size: 1.05em;
+  margin: 0;
+}
+#title-slide .date,
+#title-slide .institute,
+#title-slide .quarto-title-affiliation {
+  color: $cu-light;
+  font-size: 0.85em;
+  margin: 0.15em 0 0;
+}
+#title-slide .date { margin-top: 0.7em; }
+
+// =====================================================================
+//  Section / part divider slides  (level-1 "#" headings)
+// =====================================================================
+.reveal .slides > section.title-slide:not(#title-slide),
+.reveal .slides section.quarto-section,
+.reveal .slides > section > section.title-slide {
+  // handled below via .section-divider helper
+}
+// Use the .section helper class on "#" slides: # My Section {.section}
+.reveal section.section h1,
+.reveal section.section h2 {
+  font-size: 2.4em;
+  font-weight: 600;
+  color: $cu-gold;          // the carousel's "current" entry — gold marks
+  border: none;             // the live section against the gray neighbours
+  padding-bottom: 0.4em;
+  position: relative;
+}
+.reveal section.section h1::after,
+.reveal section.section h2::after {
+  content: "";
+  position: absolute;
+  left: 0; bottom: 0;
+  height: 2px; width: 100%;
+  background: $cu-gold;
+}
+.reveal section.section { text-align: left; }
+
+// =====================================================================
+//  Section carousel — divider slides show the whole outline like a
+//  picker wheel seen edge-on (built by cu-section-carousel.html):
+//  the current section is centred at full size, neighbours recede
+// =====================================================================
+.reveal section.section .sc-neighbors {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.4em;
+  min-height: 3em;          // keeps the current title optically centred
+}
+.reveal section.section .sc-before { margin-bottom: 1.2em; }
+.reveal section.section .sc-after {
+  justify-content: flex-start;
+  margin-top: 1.6em;        // clears the gold rule under the title
+}
+.reveal section.section .sc-item {
+  font-weight: 400;          // bold gray on black looks muddy — light
+  color: $cu-light;          // strokes stay crisp; size + color carry
+  line-height: 1.35;         // the hierarchy
+}
+.reveal section.section .sc-d1 { font-size: 1.15em; opacity: 0.85; }
+.reveal section.section .sc-d2 { font-size: 0.95em; opacity: 0.6; }
+.reveal section.section .sc-d3 { font-size: 0.85em; opacity: 0.4; }
+
+// =====================================================================
+//  Standout slide  ( # Thank you {.standout background-color="black"} )
+// =====================================================================
+.reveal section.standout {
+  text-align: center;
+}
+.reveal section.standout h1,
+.reveal section.standout h2 {
+  color: $cu-white;
+  border: none;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 3.4em;
+  line-height: 1;
+  margin-bottom: 0.4em;
+}
+.reveal section.standout h1::after,
+.reveal section.standout h2::after { content: none; }
+.reveal section.standout p,
+.reveal section.standout h3 {
+  color: $cu-gold;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 400;          // 300 thins out on dark projector backgrounds
+  font-size: 1.6em;
+  margin: 0;
+}
+
+// =====================================================================
+//  cublock  —  blue-titled card  ( ::: {.cublock} with #### title )
+// =====================================================================
+.reveal .cublock {
+  background: $cu-white;
+  border: 1.5px solid #4D4D4D;
+  border-radius: 6px;
+  box-shadow: 0 6px 22px rgba(0,0,0,0.18);
+  overflow: hidden;
+  margin: 0.6em auto;
+  max-width: 90%;
+}
+.reveal .cublock > h4,
+.reveal .cublock > h3,
+.reveal .cublock > .cublock-title {
+  background: $cu-blue;
+  color: $cu-white;
+  font-weight: 600;
+  margin: 0;
+  padding: 0.5em 0.8em;
+  border: none;
+  font-size: 1.05em;
+}
+.reveal .cublock > h4::after { content: none; }
+.reveal .cublock > .cublock-title p { margin: 0; }
+.reveal .cublock > :not(h4):not(h3):not(.cublock-title) {
+  padding: 0 0.8em;
+}
+.reveal .cublock > :not(h4):not(h3):not(.cublock-title):first-of-type { padding-top: 0.7em; }
+.reveal .cublock > :last-child { padding-bottom: 0.7em; }
+
+// Quarto callouts → CU blue accent (so built-in callouts match)
+.reveal .callout.callout-style-default .callout-title { background: rgba($cu-blue, 0.12); }
+.reveal .callout-note { border-left-color: $cu-blue; }
+
+// =====================================================================
+//  Footline band + logo + page number + menu  (black bar, gold accents)
+//  Mirrors the beamer footline: logo at the left, author · conference and
+//  the page fraction at the right, a gold menu glyph in the far corner.
+// =====================================================================
+$footer-h: 38px;     // content area of the band (above the progress bar)
+$progress-h: 3px;    // progress bar rides the bottom edge, inside the band
+
+// Full-width black footline band — tall enough that the progress bar
+// doesn't eat into the content area's optical centre
+.reveal::after {
+  content: "";
+  position: fixed;
+  left: 0; right: 0; bottom: 0;
+  height: $footer-h + $progress-h;
+  background: $cu-black;
+  z-index: 4;
+}
+
+// CU Boulder wordmark, vertically centred at the left of the band.
+// !important because the quarto-support plugin CSS loads after this theme
+// and otherwise wins the (equal-specificity) chrome rules.
+.reveal .slide-logo {
+  display: block !important;
+  position: fixed !important;
+  left: 68px !important;             // clear air after the gold menu glyph
+  right: auto !important;
+  top: auto !important;
+  bottom: 10px + $progress-h !important;
+  margin: 0 !important;              // kill the inherited 12px img margin (was pushing it off-centre)
+  height: 18px !important;
+  max-height: 18px !important;
+  width: auto !important;
+  z-index: 6 !important;
+}
+
+// Footer text (author · conference) — right side of the band.
+// Every band element is pinned bottom:0 with the band's full height and
+// flex-centred, so logo / text / fraction / menu share one optical centre.
+.reveal .footer {
+  color: #C9C9C7 !important;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-align: right !important;
+  left: auto !important;
+  right: 104px !important;            // leave room for the page fraction
+  width: auto !important;
+  bottom: $progress-h !important;
+  height: $footer-h;
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-end;
+  z-index: 6 !important;
+}
+.reveal .footer p { margin: 0; line-height: 1; }
+.reveal .footer a { color: #C9C9C7; border: none; }
+
+// Page number (c/t fraction) at the far right of the band — same face and
+// size as the footer text (tabular figures keep the fraction from jittering)
+.reveal .slide-number,
+.reveal.has-logo .slide-number {
+  z-index: 6 !important;
+  top: auto !important;
+  bottom: $progress-h !important;
+  right: 22px !important;
+  height: $footer-h;
+  display: flex !important;
+  align-items: center;
+  padding: 0 !important;
+  background: transparent !important;
+  color: #C9C9C7 !important;
+  font-family: $font-family-sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.reveal .slide-number a { color: #C9C9C7; }
+.reveal .slide-number .slide-number-delimiter { color: $cu-gold !important; padding: 0 0.15em; }
+
+// Print/PDF: reveal clones the page number into every printed page, but
+// .pdf-page is a z-index:1 stacking context, so the viewport-fixed band
+// (z-index 4) paints over it. Draw the band per page instead, beneath
+// the number, and drop the stray viewport-fixed original.
+html.print-pdf .reveal::after { content: none; }
+html.print-pdf .reveal .pdf-page::after {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: $footer-h + $progress-h;
+  background: $cu-black;
+  z-index: 2;
+}
+html.print-pdf .reveal .slide-number:not(.slide-number-pdf) { display: none !important; }
+html.print-pdf .reveal .slide-number.slide-number-pdf {
+  position: absolute !important;
+  top: auto !important;
+  bottom: 13px !important;
+  right: 22px !important;
+  height: auto !important;
+  display: block !important;
+  z-index: 6 !important;
+}
+
+// Slide-menu button → CU gold (replaces reveal's blue link colour) ------
+.reveal .slide-menu-button {
+  left: 13px !important;
+  bottom: $progress-h !important;
+  height: $footer-h;
+  display: flex !important;
+  align-items: center;
+  z-index: 7 !important;
+  color: $cu-gold;
+}
+.reveal .slide-menu-button a,
+.reveal .slide-menu-button .fas {
+  color: $cu-gold;
+  display: flex;
+  align-items: center;
+  line-height: 1;
+}
+// Force a crisp gold hamburger regardless of the icon font being present
+// (kept small and quiet — it's rarely used during a talk)
+.reveal .slide-menu-button .fas::before {
+  content: "";
+  display: block;
+  height: 0.95rem; width: 0.95rem;
+  opacity: 0.75;
+  background-repeat: no-repeat;
+  background-size: 0.95rem 0.95rem;
+  background-image: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="%23CFB87C" viewBox="0 0 16 16"><path d="M2.5 4h11a.5.5 0 0 0 0-1h-11a.5.5 0 0 0 0 1zm0 4.5h11a.5.5 0 0 0 0-1h-11a.5.5 0 0 0 0 1zm0 4.5h11a.5.5 0 0 0 0-1h-11a.5.5 0 0 0 0 1z"/></svg>');
+}
+
+// Gold progress bar — at the very bottom edge, over the band
+.reveal .progress {
+  color: $cu-gold;
+  height: $progress-h;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.12);   // quiet track against the black band
+}
+.reveal .progress span { background: $cu-gold; }
+
+// =====================================================================
+//  Figures / captions
+// =====================================================================
+.reveal figcaption,
+.reveal .figure-caption {
+  color: $cu-dark;
+  font-style: italic;
+  font-size: 0.75em;
+  text-align: center;
+}
+// Columns as a real flex row. Quarto's reveal CSS lays columns out as
+// inline-blocks on one line, which silently wraps to stacked the moment
+// any content (e.g. a code cell) renders a pixel wider than its share.
+.reveal .slides section .columns {
+  display: flex;
+  align-items: flex-start;
+}
+.reveal .slides section .columns .column {
+  min-width: 0;            // wide content shrinks instead of breaking the row
+  padding: 0 0.4em;
+}
+
+// Tables — booktabs feel
+.reveal table { border-collapse: collapse; font-size: 0.8em; }
+.reveal table thead th { border-bottom: 2px solid $cu-ink; color: $cu-ink; }
+.reveal table tbody tr:last-child td { border-bottom: 1.5px solid $cu-ink; }
+.reveal table th, .reveal table td { border: none; padding: 0.3em 0.7em; }
+
+// =====================================================================
+//  Quarto Live (webR) — interactive code cells, themed to CU Boulder
+//  Editor card = .card.exercise-editor (CodeMirror);  Run = .btn-primary.
+//  We prefix every rule with .quarto-light so it outranks the extension's
+//  own .quarto-light rules regardless of stylesheet load order.
+//  (The editor body already inherits $code-block-bg via Quarto's
+//   --quarto-scss-export-code-block-bg, so it matches the deck's code.)
+// =====================================================================
+
+// ---- Editor card chrome: quiet neutral surfaces, soft shadow ----
+.quarto-light .reveal .card.exercise-editor {
+  border: 1px solid #E2E2E0;
+  border-radius: 10px;
+  box-shadow: none;
+  margin: 0.8em auto;
+  overflow: hidden;
+  --exercise-primary-rgb: 207, 184, 124;   // $cu-gold — selection matches body text
+  --exercise-cap-bg: #FAFAF9;               // toolbar band
+  --exercise-font-size: 1.6rem;             // code size (runtime default: 1.3rem)
+  // active line: no full-line wash, no gutter fill — the line number
+  // itself turns CU gold, the subtlest cursor cue
+  --exercise-line-bg: transparent;
+  --exercise-line-gutter-bg: transparent;
+}
+.quarto-light .reveal .card.exercise-editor .cm-activeLineGutter {
+  color: $cu-gold;
+  font-weight: 700;
+}
+// selected code mirrors the deck's gold text selection
+.quarto-light .reveal .card.exercise-editor .cm-selectionBackground,
+.quarto-light .reveal .card.exercise-editor .cm-content ::selection {
+  background: rgba($cu-gold, 0.4) !important;
+}
+.quarto-light .reveal .card.exercise-editor .card-header {
+  border-bottom: 1px solid #ECECEA;
+  align-items: center;
+}
+.quarto-light .reveal .card.exercise-editor .cm-editor,
+.quarto-light .reveal .card.exercise-editor .cm-content,
+.quarto-light .reveal .card.exercise-editor .cm-gutters {
+  font-family: $font-family-monospace;
+}
+// Wrap long code lines instead of horizontal scrolling (same CSS the
+// CodeMirror lineWrapping extension applies; CM6 measures from the DOM,
+// so cursor placement stays correct)
+.quarto-light .reveal .card.exercise-editor .cm-content {
+  white-space: pre-wrap;
+  word-break: break-word;
+  // CM pins a measured min-width on the content (a flex item in the
+  // scroller) when it thinks wrapping is off — force it to fill exactly
+  // the space next to the gutter so nothing can scroll horizontally
+  flex: 1 1 0% !important;
+  width: auto !important;
+  min-width: 0 !important;
+}
+.quarto-light .reveal .card.exercise-editor .cm-scroller {
+  overflow-x: hidden;
+}
+
+// ---- Run button → ink, like a system action; quiet gray secondary ----
+.quarto-light .reveal .card.exercise-editor .btn.btn-exercise-editor.btn-primary {
+  --exercise-btn-bg: #{$cu-ink};
+  --exercise-btn-color: #{$cu-white};
+  --exercise-btn-border-color: #{$cu-ink};
+  --exercise-btn-hover-bg: #{$cu-black};
+  --exercise-btn-hover-color: #{$cu-white};
+  --exercise-btn-hover-border-color: #{$cu-black};
+  font-weight: 600;
+  border-radius: 6px;
+}
+.quarto-light .reveal .card.exercise-editor .btn.btn-exercise-editor.btn-outline-dark {
+  --exercise-btn-color: #{$cu-dark};
+  --exercise-btn-border-color: #D8D8D6;
+  --exercise-btn-hover-bg: #F1F1EF;
+  --exercise-btn-hover-color: #{$cu-ink};
+  --exercise-btn-hover-border-color: #D8D8D6;
+  border-radius: 6px;
+}
+
+// ---- Evaluation spinner: hide the runtime's tiny header indicator (it
+//      ships without keyframes anyway); cu-webr-status.html watches its
+//      class toggles for timing and renders this ring below the editor.
+.quarto-light .reveal .card.exercise-editor .exercise-editor-eval-indicator {
+  display: none !important;
+}
+.quarto-light .reveal .cu-run-spinner {
+  width: 2.2rem;
+  height: 2.2rem;
+  margin: 0.8em auto;
+  border: 3px solid rgba($cu-ink, 0.15);
+  border-top-color: $cu-dark;
+  border-radius: 50%;
+  animation: cu-spin 0.7s linear infinite;
+}
+@keyframes cu-spin { to { transform: rotate(360deg); } }
+
+// ---- Stale output: hidden while a re-run is in flight (class managed by
+//      cu-webr-status.html; visibility preserves the reserved space)
+.reveal .exercise-cell-output.cu-output-stale,
+.reveal .cell-output-container.cu-output-stale {
+  visibility: hidden;
+}
+
+// ---- Run-status chip (✓ 569ms · just now) — injected by cu-webr-status.html
+.quarto-light .reveal .card.exercise-editor .cu-run-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  margin-left: auto;
+  margin-right: 0.75rem;
+  font-size: 0.85rem;
+  color: $cu-dark;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.quarto-light .reveal .card.exercise-editor .cu-run-status .cu-run-check {
+  color: #2E7D32;            // quiet success green, AA on the light header
+  font-weight: 600;
+}
+.quarto-light .reveal .card.exercise-editor .cu-run-status .cu-run-sep {
+  width: 1px;
+  height: 0.9em;
+  background: #D8D8D6;
+}
+
+// ---- Overflowing output stays scrollable, but without scrollbar chrome ----
+.reveal .slides section,
+.quarto-light .reveal .cell .observablehq,
+.quarto-light .reveal .cell-output-container,
+.quarto-light .reveal .exercise-cell-output {
+  scrollbar-width: none;             // Firefox
+  -ms-overflow-style: none;
+}
+.reveal .slides section::-webkit-scrollbar,
+.quarto-light .reveal .cell .observablehq::-webkit-scrollbar,
+.quarto-light .reveal .cell-output-container::-webkit-scrollbar,
+.quarto-light .reveal .exercise-cell-output::-webkit-scrollbar {
+  display: none;                     // WebKit / Blink
+}
+
+// ---- Side-by-side option: wrap a {webr} cell in ::: {.webr-split} ----
+//      Editor and output render as sibling boxes inside .exercise-cell,
+//      so a two-column grid puts code on the left, output on the right.
+.reveal .webr-split .exercise-cell {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1.1em;
+  align-items: start;
+  // reserved height for the output column (fixed up front, so content
+  // below never shifts) — override with --webr-split-min-h on the slide
+  min-height: var(--webr-split-min-h, 16em);
+}
+.reveal .webr-split .card.exercise-editor { margin: 0; }
+
+// The output must never grow the grid row, or content below the cell
+// jumps down when results render. Pull the output box out of the grid
+// entirely and pin it over the second column: the editor alone sets the
+// cell height, and figures scale to fit it.
+// (width = second column: (100% - gap) * 1fr / 2.2fr)
+.reveal .webr-split .exercise-cell > div:last-of-type {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: calc((100% - 1.1em) * 0.4545);
+}
+.reveal .webr-split .exercise-cell > div:last-of-type .exercise-cell-output,
+.reveal .webr-split .exercise-cell > div:last-of-type .cell-output-container {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  overflow: hidden;
+  text-align: center;
+}
+// intermediate wrapper needs a definite height so the figure's
+// max-height percentage can resolve
+.reveal .webr-split .exercise-cell > div:last-of-type .cell-output-container > .cell-output-display {
+  height: 100%;
+  min-height: 0;
+  width: 100%;
+}
+.reveal .webr-split .exercise-cell > div:last-of-type .exercise-cell-output img,
+.reveal .webr-split .exercise-cell > div:last-of-type .exercise-cell-output canvas,
+.reveal .webr-split .exercise-cell > div:last-of-type .cell-output-container img,
+.reveal .webr-split .exercise-cell > div:last-of-type .cell-output-container canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+// While running, the spinner overlays the output column (the status
+// script appends it to the cell, not the OJS box), centred on column 2,
+// so the code column's height never changes
+.reveal .webr-split .exercise-cell > .cu-run-spinner {
+  position: absolute;
+  top: 2.5em;
+  right: calc((100% - 1.1em) * 0.2273);   // centre of the output column
+  margin: 0;
+  transform: translateX(50%);
+  animation-name: cu-spin-centered;
+}
+@keyframes cu-spin-centered { to { transform: translateX(50%) rotate(360deg); } }
+
+// ---- Output: centred, framed plots; monospace console text ----
+.quarto-light .reveal .cell-output-webr.cell-output-display,
+.quarto-light .reveal .exercise-cell-output { text-align: center; }
+
+.quarto-light .reveal .cell-output-webr.cell-output-display img,
+.quarto-light .reveal .cell-output-webr.cell-output-display canvas {
+  max-width: 100%;
+  height: auto;
+  background: $cu-white;
+  border-radius: 6px;
+}
+// Console/text output matches the editor's code size
+.quarto-light .reveal .exercise-cell-output pre code,
+.quarto-light .reveal .cell-output-container pre code {
+  font-family: $font-family-monospace;
+  font-size: 1.6rem;
+  line-height: 1.45;
+}

@@ -1,0 +1,62 @@
+<script>
+// Section carousel: each {.section} divider slide shows the whole outline
+// like a picker wheel seen edge-on — earlier sections stacked above the
+// title, later ones below, receding with distance. Titles come from the
+// TOC, so unlisted slides stay out automatically.
+(function () {
+  function init() {
+    // Prefer the TOC (respects its ordering/filtering); fall back to
+    // scanning the level-1 title slides so the carousel still works
+    // when the deck is rendered with toc: false.
+    var toc = document.querySelectorAll('nav[role="doc-toc"] a');
+    var titles;
+    if (toc.length) {
+      titles = Array.prototype.map.call(toc, function (a) {
+        return a.textContent.trim();
+      });
+    } else {
+      var heads = document.querySelectorAll(
+        '.reveal .slides section.title-slide:not(.unlisted):not(.appendix) h1'
+      );
+      titles = Array.prototype.map.call(heads, function (h) {
+        return h.textContent.trim();
+      });
+    }
+    if (!titles.length) return;
+    var slides = document.querySelectorAll('.reveal .slides section.section');
+    Array.prototype.forEach.call(slides, function (sec) {
+      var h = sec.querySelector('h1, h2');
+      if (!h) return;
+      var idx = titles.indexOf(h.textContent.trim());
+      if (idx < 0) return;
+      var before = document.createElement('div');
+      before.className = 'sc-neighbors sc-before';
+      var after = document.createElement('div');
+      after.className = 'sc-neighbors sc-after';
+      titles.forEach(function (t, i) {
+        if (i === idx) return;
+        var d = document.createElement('div');
+        d.className = 'sc-item sc-d' + Math.min(Math.abs(i - idx), 3);
+        d.textContent = t;
+        (i < idx ? before : after).appendChild(d);
+      });
+      h.parentElement.insertBefore(before, h);
+      h.parentElement.insertBefore(after, h.nextSibling);
+      // dark divider: gold title + washed-gray neighbours read far better
+      // on black (and it echoes the title slide)
+      sec.setAttribute('data-background-color', '#000000');
+    });
+    // if reveal already painted its backgrounds, repaint with the new attrs
+    if (window.Reveal && window.Reveal.isReady && window.Reveal.isReady()) {
+      window.Reveal.sync();
+    } else if (window.Reveal && window.Reveal.on) {
+      window.Reveal.on('ready', function () { window.Reveal.sync(); });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>

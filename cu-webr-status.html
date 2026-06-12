@@ -1,0 +1,95 @@
+<script>
+// Run-status chip for quarto-live editors: "✓ 569ms · just now", like a
+// Jupyter cell. The live runtime toggles `d-none` on its eval indicator
+// while code runs, so timing piggybacks on that — no runtime patching.
+(function () {
+  var starts = new WeakMap();
+
+  function fmt(ms) {
+    if (ms < 1000) return Math.round(ms) + "ms";
+    if (ms < 60000) return (ms / 1000).toFixed(1) + "s";
+    return Math.round(ms / 60000) + "m " + Math.round((ms % 60000) / 1000) + "s";
+  }
+
+  function rel(t) {
+    var s = (Date.now() - t) / 1000;
+    if (s < 60) return "just now";
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + (m === 1 ? " min ago" : " mins ago");
+    var h = Math.floor(m / 60);
+    return h + (h === 1 ? " hr ago" : " hrs ago");
+  }
+
+  function chipFor(card) {
+    var chip = card.querySelector(".cu-run-status");
+    if (!chip) {
+      var header = card.querySelector(".card-header");
+      if (!header) return null;
+      chip = document.createElement("span");
+      chip.className = "cu-run-status";
+      header.insertBefore(chip, header.lastElementChild);
+    }
+    return chip;
+  }
+
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) {
+      var el = m.target;
+      if (!(el instanceof Element)) return;
+      if (!el.classList.contains("exercise-editor-eval-indicator")) return;
+      var card = el.closest(".exercise-editor");
+      if (!card) return;
+      var running = !el.classList.contains("d-none");
+      if (running && !starts.has(card)) {
+        starts.set(card, performance.now());
+        var chip = chipFor(card);
+        if (chip) chip.textContent = "";
+        var root = card.closest(".exercise-cell");
+        // clear the previous output while the new run is in flight
+        // (visibility keeps the reserved space, so nothing shifts)
+        if (root) {
+          root.querySelectorAll(".exercise-cell-output, .cell-output-container").forEach(function (o) {
+            o.classList.add("cu-output-stale");
+          });
+        }
+        if (root && !root.querySelector(".cu-run-spinner")) {
+          var sp = document.createElement("div");
+          sp.className = "cu-run-spinner";
+          sp.setAttribute("role", "status");
+          sp.setAttribute("aria-label", "Running code");
+          // split layout: overlay the spinner on the output column as a
+          // direct child of the cell — never inside the OJS-managed output
+          // box (foreign DOM there breaks quarto-live's rendering), and
+          // PREPENDED so the output box stays the cell's :last-of-type div
+          if (card.closest(".webr-split")) {
+            root.insertBefore(sp, root.firstChild);
+          } else {
+            card.insertAdjacentElement("afterend", sp);
+          }
+        }
+      } else if (!running && starts.has(card)) {
+        var ms = performance.now() - starts.get(card);
+        starts.delete(card);
+        var host = card.closest(".exercise-cell") || card.parentElement;
+        host.querySelectorAll(".cu-run-spinner").forEach(function (s) { s.remove(); });
+        host.querySelectorAll(".cu-output-stale").forEach(function (o) {
+          o.classList.remove("cu-output-stale");
+        });
+        var chip = chipFor(card);
+        if (!chip) return;
+        chip.dataset.finished = String(Date.now());
+        chip.innerHTML =
+          '<span class="cu-run-check">✓</span> ' + fmt(ms) +
+          ' <span class="cu-run-sep"></span> <span class="cu-run-ago">just now</span>';
+      }
+    });
+  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+
+  setInterval(function () {
+    document.querySelectorAll(".cu-run-status[data-finished]").forEach(function (chip) {
+      var ago = chip.querySelector(".cu-run-ago");
+      if (ago) ago.textContent = rel(Number(chip.dataset.finished));
+    });
+  }, 15000);
+})();
+</script>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="620" viewBox="0 0 1000 620">
+  <defs>
+    <pattern id="stripes" width="40" height="40" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="#FBFAF6"/>
+      <rect width="20" height="40" fill="#F4F2EC"/>
+    </pattern>
+  </defs>
+  <rect x="1" y="1" width="998" height="618" fill="url(#stripes)" stroke="#A2A4A3" stroke-width="2" rx="6"/>
+  <text x="500" y="318" text-anchor="middle" font-family="'Fira Mono', monospace" font-size="34" fill="#565A5C">figure — example.pdf</text>
+</svg>

@@ -1,0 +1,193 @@
+---
+title: "Presentation Title"
+subtitle: "Weak Form Scientific Machine Learning (WSciML)"
+author:
+  - "Jack Krebsbach"
+date: today
+institute: "Applied Mathematics"
+format:
+  live-revealjs:                        # quarto-live (webR) ⇒ interactive R cells
+    theme: [default, cu-boulder.scss]   # CU Boulder × Metropolis theme
+    slide-number: c/t                   # numbering = fraction (e.g. 3/9)
+    progress: true                      # gold progress bar
+    transition: slide 
+    transition-speed: slow 
+    incremental: false
+    width: 1920
+    height: 1080
+    footer: "WSciML"
+    title-slide-attributes:
+      data-background-color: "#000000"
+      data-background-image: img/cu-boulder-logo.svg
+      data-background-size: 24%
+      data-background-position: 5% 90%
+    include-after-body:
+      - cu-webr-status.html      # run spinner + "✓ 569ms · just now" chip
+      - cu-section-carousel.html # outline carousel on section divider slides
+    toc: true 
+    toc-title: "Outline"
+    toc-depth: 1
+engine: knitr
+knitr:
+  opts_chunk:
+    echo: true 
+    fig-align: center
+---
+
+## Setup {visibility="hidden"}
+
+<!-- This hidden slide must stay the FIRST heading in the document: any
+     content before the first heading becomes a stray blank slide.
+
+     The include registers the knitr pass-through engines for {webr}/
+     {pyodide}. REQUIRED whenever engine: knitr is used with quarto-live. -->
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+<!--
+=====================================================================
+ CU Boulder × Metropolis — Quarto reveal.js template
+ -------------------------------------------------------------------
+ HOW TO RENDER
+   quarto render cu-boulder-template.qmd        # → HTML reveal deck
+   quarto preview cu-boulder-template.qmd        # live preview
+   quarto render cu-boulder-template.qmd --to pdf  # print-to-PDF (needs Chrome)
+
+ WHAT TO CUSTOMIZE
+   • Title / author / date / institute  → YAML header above
+   • Logo: shown big on the title slide (title-slide-attributes) and on the
+     Thank You / Appendix slides via background-image attrs — the footer
+     stays logo-free during the talk. (img/cu-boulder-logo-dark.svg is the
+     dark-text variant for light slides.) To put a small logo back in the
+     footer band instead, add `logo: img/cu-boulder-logo.svg`.
+   • Footer text: the `footer:` field
+   • Colors / fonts: cu-boulder.scss (all CU colors live at the top)
+
+ CONVENTIONS USED BELOW
+   • "#  Title {.section}"  → a section-divider slide (gold rule)
+   • "## Title"             → a normal content slide (gold title rule)
+   • "# Title {.standout}"  → the dark closing / Q&A slide
+   • "::: {.cublock}"       → the blue-titled question card; put the title
+                              in a nested "::: {.cublock-title}" div (a ####
+                              heading inside the card breaks reveal's slides)
+   • "::: {.fragment}"      → reveals its content on the following click
+                              (". . ." only works at the top level of a slide)
+   • "::: {.webr-split}"    → wrap a {webr} cell to lay out code on the left
+                              and its output on the right (omit for stacked)
+=====================================================================
+-->
+
+# Introduction {.section}
+
+## Frame Title
+
+:::: {.columns}
+::: {.column width="25%"}
+
+- Use
+- Figures,
+- Do
+- Not
+- Use
+- Bullet
+- Points
+
+:::
+::: {.column width="75%"}
+
+:::{.fragment}
+We can include code from multiple languages
+
+```{pyodide}
+import numpy as np
+x = 20
+y = x * np.sin(2 * np.pi * x)
+
+print(y)
+```
+
+:::{.fragment}
+
+```{webr}
+library(stats)
+
+x <- 10
+
+cat(x)
+```
+:::
+:::
+
+
+:::
+::::
+
+## Use meaningful titles that actually provide information
+
+:::: {.columns}
+
+::: {.column width="60%"}
+![Fancy Thing from *Source et al.*](img/example.svg){height="560"}
+:::
+
+::: {.column width="40%"}
+- Some
+- Interesting
+- Points
+:::
+
+
+::::
+
+# A Section {.section}
+
+## Make your presentation interactive
+
+::: {.cublock}
+::: {.cublock-title}
+What about a question to the audience?
+:::
+
+::: {.fragment}
+Followed by the answer.
+:::
+:::
+
+## Demo
+
+
+- Some 
+- Text down below
+
+::: {.webr-split}
+```{webr}
+#| caption: ""
+#| autorun: false
+#| fig-width: 10
+#| fig-height: 5
+set.seed(1)
+t   <- seq(0, 2 * pi, length.out = 200)
+y   <- sin(t) + rnorm(length(t), sd = 0.25)   
+fit <- predict(loess(y ~ t, span = 0.30))     
+
+Sys.sleep(1)
+
+par(mar = c(4, 4, 1, 1), cex = 1.2, fg = "#A2A4A3",
+    col.axis = "#1B1D1E", col.lab = "#1B1D1E")
+plot(t, y, pch = 16, col = "#A2A4A3",
+  xlab = "t", ylab = "u(t)")
+lines(t, fit,    col = "#CFB87C", lwd = 5)          
+lines(t, sin(t), col = "#1D70A1", lwd = 2, lty = 2) 
+```
+:::
+
+# Thank You {.standout background-color="#000000" background-image="img/cu-boulder-logo.svg" background-size="24%" background-position="center 85%"}
+
+Questions?
+
+# Appendix {.appendix .unlisted background-image="img/cu-boulder-logo-dark.svg" background-size="22%" background-position="5% 90%"}
+
+## Backup slides go here
+
+- Everything after the appendix is excluded from the running count.
+- Use `{.unlisted}` so these slides stay out of the Outline.
