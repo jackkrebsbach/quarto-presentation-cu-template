@@ -222,16 +222,21 @@ $code-color: $cu-dark !default;
   font-weight: 600;
   color: $cu-gold;          // the carousel's "current" entry — gold marks
   border: none;             // the live section against the gray neighbours
-  padding-bottom: 0.4em;
+  padding-bottom: 0.1em;
   position: relative;
 }
-.reveal section.section h1::after,
-.reveal section.section h2::after {
-  content: "";
+// Gold pointer hanging in the left gutter, like a carousel selector marking
+// the current entry — replaces the old full-width gold rule under the title.
+.reveal section.section h1::before,
+.reveal section.section h2::before {
+  content: "\25B8";         // ▸ right-pointing triangle
   position: absolute;
-  left: 0; bottom: 0;
-  height: 2px; width: 100%;
-  background: $cu-gold;
+  left: -0.85em;
+  top: 0; bottom: 0;
+  display: flex;
+  align-items: center;      // optically centre the marker on the title
+  color: $cu-gold;
+  line-height: 1;
 }
 .reveal section.section { text-align: left; }
 
@@ -250,7 +255,7 @@ $code-color: $cu-dark !default;
 .reveal section.section .sc-before { margin-bottom: 1.2em; }
 .reveal section.section .sc-after {
   justify-content: flex-start;
-  margin-top: 1.6em;        // clears the gold rule under the title
+  margin-top: 1.0em;        // breathing room below the current section
 }
 .reveal section.section .sc-item {
   font-weight: 400;          // bold gray on black looks muddy — light
@@ -720,4 +725,16 @@ html.print-pdf .reveal .slide-number.slide-number-pdf {
   font-family: $font-family-monospace;
   font-size: 1.6rem;
   line-height: 1.45;
+}
+
+// ---- Slow, deliberate section-divider transitions ----------------------
+// reveal's `transition-speed: slow` ships no CSS in this build, so it has no
+// effect and section changes ran at the default 0.8s. We set the duration
+// ourselves here. Only the {.section} dividers carry data-transition="convex"
+// (set per-heading in the .qmd), so this slows JUST those slides — every other
+// slide still cuts instantly. Tune the single number below to taste.
+$cu-section-transition: 2.2s;
+
+.reveal .slides > section[data-transition~="convex"] {
+  transition-duration: $cu-section-transition !important;
 }

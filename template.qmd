@@ -10,8 +10,8 @@ format:
     theme: [default, cu-boulder.scss]   # CU Boulder × Metropolis theme
     slide-number: c/t                   # numbering = fraction (e.g. 3/9)
     progress: true                      # gold progress bar
-    transition: slide 
-    transition-speed: slow 
+    transition: none                    # no global animation; only .section dividers animate
+    transition-speed: slow              # no-op in this reveal build; real duration is in cu-boulder.scss ($cu-section-transition)
     incremental: false
     width: 1920
     height: 1080
@@ -32,6 +32,16 @@ knitr:
   opts_chunk:
     echo: true 
     fig-align: center
+webr:
+  engine-url: "https://webr.r-wasm.org/main/"
+  packages:
+    - trust
+    - minpack.lm
+    - MASS
+    - wendy
+  repos:
+    - https://jackkrebsbach.github.io/rwendy-wasm
+    - https://repo.r-wasm.org
 ---
 
 ## Setup {visibility="hidden"}
@@ -64,7 +74,11 @@ knitr:
    • Colors / fonts: cu-boulder.scss (all CU colors live at the top)
 
  CONVENTIONS USED BELOW
-   • "#  Title {.section}"  → a section-divider slide (gold rule)
+   • "#  Title {.section}"  → a section-divider slide (gold rule). Each one
+                              carries transition="convex" so the deck rotates
+                              when you enter/leave a section; every other slide
+                              cuts instantly (global transition: none). Add the
+                              same attribute to any new section heading you make.
    • "## Title"             → a normal content slide (gold title rule)
    • "# Title {.standout}"  → the dark closing / Q&A slide
    • "::: {.cublock}"       → the blue-titled question card; put the title
@@ -77,7 +91,7 @@ knitr:
 =====================================================================
 -->
 
-# Introduction {.section}
+# Introduction {.section transition="convex"}
 
 ## Frame Title
 
@@ -139,7 +153,7 @@ cat(x)
 
 ::::
 
-# A Section {.section}
+# A Section {.section transition="convex"}
 
 ## Make your presentation interactive
 
