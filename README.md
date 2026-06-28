@@ -108,3 +108,4 @@ result matters.
 > Everything else — gold progress bar, fraction page numbers, section pages,
 > standout, blocks — maps directly.
 # quarto-presentation-cu-template
+# siam-july-2026
