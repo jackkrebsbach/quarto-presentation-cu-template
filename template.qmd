@@ -1,10 +1,10 @@
 ---
-title: "Presentation Title"
-subtitle: "Weak Form Scientific Machine Learning (WSciML)"
+title: "Comparsison of Methods for ODE Inference"
+subtitle: ""
 author:
   - "Jack Krebsbach"
 date: today
-institute: "Applied Mathematics"
+institute: "Applied Mathematics · CU Boulder"
 format:
   live-revealjs:                        # quarto-live (webR) ⇒ interactive R cells
     theme: [default, cu-boulder.scss]   # CU Boulder × Metropolis theme
@@ -15,7 +15,7 @@ format:
     incremental: false
     width: 1920
     height: 1080
-    footer: "WSciML"
+    footer: "ODE Inference"
     title-slide-attributes:
       data-background-color: "#000000"
       data-background-image: img/cu-boulder-logo.svg
@@ -24,13 +24,13 @@ format:
     include-after-body:
       - cu-webr-status.html      # run spinner + "✓ 569ms · just now" chip
       - cu-section-carousel.html # outline carousel on section divider slides
-    toc: true 
+    toc: true
     toc-title: "Outline"
     toc-depth: 1
 engine: knitr
 knitr:
   opts_chunk:
-    echo: true 
+    echo: true
     fig-align: center
 webr:
   engine-url: "https://webr.r-wasm.org/main/"
@@ -38,6 +38,7 @@ webr:
     - trust
     - minpack.lm
     - MASS
+    - pracma
     - wendy
   repos:
     - https://jackkrebsbach.github.io/rwendy-wasm
@@ -56,143 +57,307 @@ webr:
 
 <!--
 =====================================================================
- CU Boulder × Metropolis — Quarto reveal.js template
+ WENDy live demo  —  CU Boulder × Metropolis reveal.js template
  -------------------------------------------------------------------
- HOW TO RENDER
-   quarto render cu-boulder-template.qmd        # → HTML reveal deck
-   quarto preview cu-boulder-template.qmd        # live preview
-   quarto render cu-boulder-template.qmd --to pdf  # print-to-PDF (needs Chrome)
+ RENDER:   quarto preview template.qmd      (live)
+           quarto render  template.qmd      (→ HTML)
 
- WHAT TO CUSTOMIZE
-   • Title / author / date / institute  → YAML header above
-   • Logo: shown big on the title slide (title-slide-attributes) and on the
-     Thank You / Appendix slides via background-image attrs — the footer
-     stays logo-free during the talk. (img/cu-boulder-logo-dark.svg is the
-     dark-text variant for light slides.) To put a small logo back in the
-     footer band instead, add `logo: img/cu-boulder-logo.svg`.
-   • Footer text: the `footer:` field
-   • Colors / fonts: cu-boulder.scss (all CU colors live at the top)
-
- CONVENTIONS USED BELOW
-   • "#  Title {.section}"  → a section-divider slide (gold rule). Each one
-                              carries transition="convex" so the deck rotates
-                              when you enter/leave a section; every other slide
-                              cuts instantly (global transition: none). Add the
-                              same attribute to any new section heading you make.
-   • "## Title"             → a normal content slide (gold title rule)
-   • "# Title {.standout}"  → the dark closing / Q&A slide
-   • "::: {.cublock}"       → the blue-titled question card; put the title
-                              in a nested "::: {.cublock-title}" div (a ####
-                              heading inside the card breaks reveal's slides)
-   • "::: {.fragment}"      → reveals its content on the following click
-                              (". . ." only works at the top level of a slide)
-   • "::: {.webr-split}"    → wrap a {webr} cell to lay out code on the left
-                              and its output on the right (omit for stacked)
+ LIVE-DEMO CONVENTIONS
+   • Every {webr} cell shares ONE R session and runs top-to-bottom.
+     Run the slides IN ORDER: the logistic thread defines f, U, tt on
+     the "first fit" slides and reuses them through "Beyond point
+     estimates". The multi-start and WSINDy slides are self-contained.
+   • The install cell is autorun:true to warm the webR session; every
+     other cell is autorun:false so the audience watches it execute.
+   • OE / HYBRID forward-solve with deSolve, which is NOT in the browser
+     build — those are shown as plain (non-executed) R code blocks.
+   • ::: {.webr-split}  → code on the left, output/plot on the right.
 =====================================================================
 -->
 
-# Introduction {.section transition="convex"}
+# Getting started {.section transition="convex"}
 
-## Frame Title
+## Installation {.code-lg}
 
-:::: {.columns}
-::: {.column width="25%"}
+From R, install straight from GitHub:
 
-- Use
-- Figures,
-- Do
-- Not
-- Use
-- Bullet
-- Points
+```r
+install.packages("remotes")
+library(remotes)
 
-:::
-::: {.column width="75%"}
-
-:::{.fragment}
-We can include code from multiple languages
-
-```{pyodide}
-import numpy as np
-x = 20
-y = x * np.sin(2 * np.pi * x)
-
-print(y)
+# Note you need to set your github token (the repo is private)
+remotes::install_github("jackkrebsbach/rwendy")
 ```
-
 :::{.fragment}
+The package requires minimal dependencies:
 
-```{webr}
-library(stats)
-
-x <- 10
-
-cat(x)
-```
-:::
+- trust
+- minpack.lm
+- numDeriv
 :::
 
 
-:::
-::::
+# Simple Example {.section transition="convex"}
 
-## Use meaningful titles that actually provide information
+## Generating Synthetic Data
 
-:::: {.columns}
-
-::: {.column width="60%"}
-![Fancy Thing from *Source et al.*](img/example.svg){height="560"}
-:::
-
-::: {.column width="40%"}
-- Some
-- Interesting
-- Points
-:::
-
-
-::::
-
-# A Section {.section transition="convex"}
-
-## Make your presentation interactive
-
-::: {.cublock}
-::: {.cublock-title}
-What about a question to the audience?
-:::
-
-::: {.fragment}
-Followed by the answer.
-:::
-:::
-
-## Demo
-
-
-- Some 
-- Text down below
+$$\dot u = r\,u - K\,u^2 \qquad (r, K) = (1,\ 0.1)$$
 
 ::: {.webr-split}
 ```{webr}
-#| caption: ""
 #| autorun: false
-#| fig-width: 10
+#| fig-width: 9
 #| fig-height: 5
+f <- function(u, p, t){ 
+  c(p[1]*u[1] - p[2]*u[1]^2) 
+  }
+
+p_star <- c(1, 0.1); n  <- 64
+tt <- matrix(seq(0, 10, length.out = n), ncol = 1)
+rhs    <- function(t, u) f(u, p_star, t)
+u_true <- pracma::rk4(rhs, 0, 10, 0.1, n - 1)$y
+
 set.seed(1)
-t   <- seq(0, 2 * pi, length.out = 200)
-y   <- sin(t) + rnorm(length(t), sd = 0.25)   
-fit <- predict(loess(y ~ t, span = 0.30))     
 
-Sys.sleep(1)
+sigma <- 0.05 * sqrt(mean(u_true^2)) # 5% additive Gaussian noise
 
-par(mar = c(4, 4, 1, 1), cex = 1.2, fg = "#A2A4A3",
-    col.axis = "#1B1D1E", col.lab = "#1B1D1E")
-plot(t, y, pch = 16, col = "#A2A4A3",
-  xlab = "t", ylab = "u(t)")
-lines(t, fit,    col = "#CFB87C", lwd = 5)          
-lines(t, sin(t), col = "#1D70A1", lwd = 2, lty = 2) 
+U  <- matrix(u_true + rnorm(n, sd = sigma), ncol = 1)
+
+par(mar = c(4,4,1,1), col.axis = "#1B1D1E",
+    col.lab = "#1B1D1E", fg = "#A2A4A3", cex = 1.2)
+plot(tt, U, pch = 16, col = "#A2A4A3", xlab = "t", ylab = "u(t)")
+lines(tt, u_true, col = "#CFB87C", lwd = 5)
 ```
+:::
+
+## Estimate the parameters
+
+- {wendy} automatically detects if the system is Linear in Parameters (LiP)
+
+```{webr}
+#| autorun: false
+res <- solveWendy(f, U, tt, method = "IRLS")
+res$phat                         # estimated (r, K)
+rel_err(res$phat, p_star)        # relative error vs. truth
+```
+
+. . .
+
+Multiplicative **log-normal** noise instead? Switch one argument:
+
+```{webr}
+#| autorun: false
+set.seed(1)
+U_ln   <- matrix(u_true * exp(rnorm(n, sd = 0.05)), ncol = 1)
+res_ln <- solveWendy(f, U_ln, tt, method = "IRLS", noise_dist = "lognormal")
+res_ln$phat
+```
+
+
+## Control
+
+There are many options for the **solveWendy** call. To see them run the following in your console:
+
+```{webr}
+?wendy_control
+
+```
+
+
+# Uncertainty Quantification {.section transition="convex"}
+
+## `summary()` 
+
+The weak form yields a likelihood or estimates the parameters through Generalized Least Squares (GLS), so `summary()` reports **standard errors**, the **parameter covariance**, and residual diagnostics.
+
+```{webr}
+#| autorun: false
+summary(res)
+```
+
+# Wendy Variants {.section transition="convex"}
+
+## Pick a `method`
+
+| Method     | Idea                                              |
+|------------|---------------------------------------------------|
+| `"IRLS"`   | Iteratively reweighted weak-form LS (default)     | 
+| `"MLE"`    | Weak-form maximum likelihood (trust region)       | 
+| `"OLS"`    | Unweighted weak-form least squares                | 
+| `"OE"`     | Output error (forward-solve nonlinear LS)         | 
+| `"HYBRID"` | WENDy estimate → output-error refine              | 
+
+. . .
+
+```{webr}
+#| autorun: false
+for (m in c("IRLS", "MLE", "OLS")) {
+  r <- solveWendy(f, U, tt, method = m)
+  cat(sprintf("%-5s  p̂ = (%.3f, %.3f)   rel_err = %.4f\n",
+              m, r$phat[1], r$phat[2], rel_err(r$phat, p_star)))
+}
+```
+
+
+# Handling messy data {.section transition="convex"}
+
+## Sparse & non-uniform sampling
+
+WENDy interpolates onto a working grid automatically — and you can **choose the interpolant**: `linear`, `poly_ls_N`, `spline`, `cubic`, `loess`, `kernel`, or a Gaussian process (`gp`).
+
+::: {.webr-split}
+```{webr}
+#| autorun: false
+set.seed(7)
+idx <- sort(sample(n, 15))            # 15 points, non-uniformly spaced
+Us  <- U[idx, , drop = FALSE]
+tts <- tt[idx, , drop = FALSE]
+
+# Same estimate, three interpolants (note the non-uniform-spacing message)
+for (m in c("linear", "poly_ls_4", "gp")) {
+  r <- solveWendy(f, Us, tts,
+                  control = list(interpolation_method = m))
+  cat(sprintf("%-10s  p̂ = (%.3f, %.3f)\n", m, r$phat[1], r$phat[2]))
+}
+```
+:::
+
+## Manual interpolation
+
+The chosen interpolant reconstructs the dense working grid WENDy fits on — it lives in `res$wendy_data`. Compare a Gaussian process against piecewise-linear.
+
+```{webr}
+#| autorun: false
+#| fig-width: 9
+#| fig-height: 5
+# Reconstruct the dense grid WENDy actually fits on, for two interpolants
+g_gp  <- solveWendy(f, Us, tts, control = list(interpolation_method = "gp"))
+g_lin <- solveWendy(f, Us, tts, control = list(interpolation_method = "linear"))
+
+par(mar = c(4,4,1,1), col.axis = "#1B1D1E",
+    col.lab = "#1B1D1E", fg = "#A2A4A3", cex = 1.2)
+plot(tt, u_true, type = "l", col = "#CFB87C", lwd = 5,
+     xlab = "t", ylab = "u(t)")                            # truth
+lines(g_lin$wendy_data$tt, g_lin$wendy_data$U[, 1],
+      col = "#A2A4A3", lwd = 2, lty = 2)                   # linear
+lines(g_gp$wendy_data$tt,  g_gp$wendy_data$U[, 1],
+      col = "#1D70A1", lwd = 3)                            # GP
+points(tts, Us, pch = 16, col = "#1B1D1E", cex = 1.4)      # sparse data
+legend("bottomright", bty = "n",
+       legend = c("truth", "linear", "GP", "sparse data"),
+       col = c("#CFB87C", "#A2A4A3", "#1D70A1", "#1B1D1E"),
+       lty = c(1, 2, 1, NA), lwd = c(5, 2, 3, NA),
+       pch = c(NA, NA, NA, 16))
+```
+
+# Beyond point estimates {.section transition="convex"}
+
+## Initial condition + smoothed trajectory (RTS)
+
+Flip two control flags: WENDy recovers the **initial condition** and a denoised **state trajectory** with calibrated uncertainty, via an extended RTS smoother.
+
+::: {.webr-split}
+```{webr}
+#| autorun: false
+#| fig-width: 9
+#| fig-height: 5
+fit <- solveWendy(f, U, tt, method = "IRLS",
+        control = list(estimate_IC = TRUE,
+                       estimate_trajectory = TRUE,
+                       smoother = "erts"))
+
+us <- fit$state$U_star[, 1]
+se <- sqrt(fit$state$P_smooth[, 1, 1])   # posterior SE
+tv <- as.vector(tt)
+
+par(mar = c(4,4,1,1), col.axis = "#1B1D1E",
+    col.lab = "#1B1D1E", fg = "#A2A4A3", cex = 1.2)
+plot(tt, U, pch = 16, col = "#A2A4A3", xlab = "t", ylab = "u(t)",
+     ylim = range(c(U, us - 2*se, us + 2*se)))
+polygon(c(tv, rev(tv)), c(us - 2*se, rev(us + 2*se)),
+        col = adjustcolor("#1D70A1", 0.25), border = NA)   # RTS ±2 SE band
+lines(tv, us,     col = "#1D70A1", lwd = 4)                 # smoothed state
+lines(tt, u_true, col = "#CFB87C", lwd = 3, lty = 2)       # truth
+points(tt[1], fit$u0hat, pch = 17, col = "#D64550", cex = 2.2)  # IC estimate û₀
+
+legend("topleft", bty = "n", cex = 0.95, pt.cex = c(1.2, 1.6, 1, 1, 1.8),
+       legend = c("noisy data", "±2 SE posterior (RTS)", "smoothed state (RTS)",
+                  "truth", expression("IC estimate " * hat(u)[0])),
+       col = c("#A2A4A3", adjustcolor("#1D70A1", 0.25), "#1D70A1",
+               "#CFB87C", "#D64550"),
+       pch = c(16, 15, NA, NA, 17),
+       lty = c(NA, NA, 1, 2, NA),
+       lwd = c(NA, NA, 4, 3, NA))
+```
+:::
+
+# Harder problems {.section transition="convex"}
+
+## Multi-start for nonlinear-in-$p$ models
+
+Logistic in carrying-capacity form, $\dot u = r\,u\,(1 - u/K)$, is **nonlinear in $K$** → a non-convex objective. Pass a **matrix** of starting guesses and `MLE` runs one optimization per row, keeping the best.
+
+```{webr}
+#| autorun: false
+fK      <- function(u, p, t) c(p[1]*u[1]*(1 - u[1]/p[2]))   # p = (r, K)
+pK_star <- c(1, 10)
+
+uK <- pracma::rk4(function(t, u) fK(u, pK_star, t), 0, 10, 0.1, n - 1)$y
+set.seed(2)
+UK <- matrix(uK + rnorm(n, sd = 0.05*sqrt(mean(uK^2))), ncol = 1)
+
+starts <- matrix(c(0.3,  4,
+                   2.0, 25,
+                   0.8, 15,
+                   1.5,  6), ncol = 2, byrow = TRUE)
+
+res_ms <- solveWendy(fK, UK, tt, p0 = starts, method = "MLE")
+res_ms$phat                    # best estimate of (r, K)
+res_ms$multistart_objectives   # one weak-NLL per start
+```
+
+## Don't know $f$? Discover it (WSINDy)
+
+Call `solveWSINDy()` with **only the data**: a polynomial/trig candidate library is integrated against the same test functions, and sparse regression selects the model.
+
+::: {.webr-split}
+```{webr}
+#| autorun: false
+# Denser logistic data — pretend the equation is unknown
+nd  <- 1000
+ttd <- matrix(seq(0, 10, length.out = nd), ncol = 1)
+ud  <- pracma::rk4(function(t, u) c(u - 0.1*u^2), 0, 10, 0.1, nd - 1)$y
+set.seed(3)
+Ud  <- matrix(ud + rnorm(nd, sd = 0.05*sqrt(mean(ud^2))), ncol = 1)
+
+ws <- solveWSINDy(Ud, ttd)     # recover the right-hand side
+print(ws)
+```
+:::
+
+`solveWendy(U = Ud, tt = ttd)` goes one step further: discover **and** refine through the full WENDy pipeline for calibrated coefficients.
+
+# Feedback {.section transition="convex"}
+
+## What would make this useful to *you*? {.code-lg}
+
+::: {.cublock}
+::: {.cublock-title}
+What features should we focus on?
+:::
+- Weak-form native state estimates?
+- Partially observed states?
+- More noise models / measurement operators? (Truncated Normal etc)
+- PDE?
+:::
+
+::: {.fragment}
+
+```r
+remotes::install_github("jackkrebsbach/rwendy")
+```
+
+[`github.com/jackkrebsbach/rwendy`](https://github.com/jackkrebsbach/rwendy) — issues & feature requests tracked here
 :::
 
 # Thank You {.standout background-color="#000000" background-image="img/cu-boulder-logo.svg" background-size="24%" background-position="center 85%"}
@@ -201,7 +366,8 @@ Questions?
 
 # Appendix {.appendix .unlisted background-image="img/cu-boulder-logo-dark.svg" background-size="22%" background-position="5% 90%"}
 
-## Backup slides go here
+## Key references
 
-- Everything after the appendix is excluded from the running count.
-- Use `{.unlisted}` so these slides stay out of the Outline.
+- Bortz, Messenger & Dukic (2023). *Direct Estimation of Parameters in ODE Models Using WENDy.* **Bull. Math. Biol.** 85(110).
+- Rummel, Messenger, Becker, Dukic & Bortz (2025). *WENDy for Nonlinear-in-Parameters ODEs.* arXiv:2502.08881.
+- Tran & Bortz (2026). *Weak Form Scientific Machine Learning: Test Function Construction for System Identification.* **SIAM J. Sci. Comput.** (accepted).

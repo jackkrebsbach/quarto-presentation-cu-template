@@ -2,12 +2,12 @@
 // =====================================================================
 //  CU Boulder × Metropolis  —  Quarto reveal.js theme
 //  Replicates the cubeamer (metropolis) look:
-//  light slides, dark title/standout, CU gold accents, Fira type.
+//  light slides, dark title/standout, CU gold accents, Lato/News Cycle type.
 //  Colors taken straight from the beamer class.
 // =====================================================================
 
-// ---- Fonts (Hanken Grotesk — humanist, close to CU Boulder's brand sans) ----
-@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&family=Fira+Mono:wght@400;500&display=swap');
+// ---- Fonts (Lato body + News Cycle headings — matches the `simple` reveal theme) ----
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400&family=News+Cycle:wght@400;700&family=Fira+Mono:wght@400;500&display=swap');
 
 // ---- CU Boulder palette ----
 $cu-gold:   #CFB87C;   // official CU gold — accents, progress, rules
@@ -20,7 +20,7 @@ $cu-white:  #FFFFFF;
 $cu-blue:   #1D70A1;   // deepened "myblue" — 5.4:1 on white, AA for block titles & links
 
 // ---- reveal.js core variables ----
-$font-family-sans-serif: "Hanken Grotesk", system-ui, -apple-system, sans-serif !default;
+$font-family-sans-serif: "Lato", system-ui, -apple-system, sans-serif !default;
 $font-family-monospace:  "Fira Mono", ui-monospace, monospace !default;
 $presentation-font-size-root: 40px !default;
 $presentation-line-height: 1.45 !default;
@@ -32,15 +32,14 @@ $link-color-hover: lighten($cu-blue, 8%) !default;
 $selection-bg: rgba($cu-gold, 0.4) !default;
 $selection-color: $cu-ink !default;
 
-// Headings — Hanken Grotesk, semibold, display-size tracking
-// (text faces are spaced for ~16px; at slide sizes they need tightening)
-$presentation-heading-font: "Hanken Grotesk", system-ui, sans-serif !default;
+// Headings — News Cycle, semibold (matches the `simple` reveal theme used in the magi talk)
+$presentation-heading-font: "News Cycle", system-ui, sans-serif !default;
 $presentation-heading-color: $cu-ink !default;
 $presentation-heading-font-weight: 600 !default;
-$presentation-heading-letter-spacing: -0.018em !default;
-$presentation-h1-font-size: 2.1em !default;
-$presentation-h2-font-size: 1.55em !default;
-$presentation-h3-font-size: 1.15em !default;
+$presentation-heading-letter-spacing: normal !default;
+$presentation-h1-font-size: 2.5em !default;
+$presentation-h2-font-size: 1.6em !default;
+$presentation-h3-font-size: 1.3em !default;
 $presentation-h4-font-size: 1.0em !default;
 
 // Code — same white as the slide background; the editor card's border
@@ -119,6 +118,37 @@ $code-color: $cu-dark !default;
 .reveal strong { font-weight: 600; }
 .reveal em { color: $cu-dark; }
 
+// Code blocks generate empty <a> anchors for line numbers; those must NOT
+// inherit the link underline above (that's the faint horizontal rule under
+// each numbered line in static ```r blocks).
+.reveal .slides section div.sourceCode a,
+.reveal .slides section pre a,
+.reveal .slides section code a { border-bottom: none; }
+
+// =====================================================================
+//  Code sizing — flexible, opt-in
+//  Defaults are left alone. To enlarge code on a slide, add a class to
+//  the slide heading; it scales BOTH static ```r blocks and live {webr}
+//  editors (and their output) together:
+//      ## My slide {.code-lg}     ## My slide {.code-xl}
+//  To bump EVERY slide globally instead, raise the two values in the
+//  `.reveal .slides section` block just below.
+// =====================================================================
+$code-size-lg: 1.9rem !default;   // .code-lg
+$code-size-xl: 2.35rem !default;  // .code-xl
+
+// (global default knob — uncomment to enlarge all code at once)
+// .reveal .slides section div.sourceCode pre code { font-size: 1.55rem; }
+// .reveal .card.exercise-editor { --exercise-font-size: 1.8rem; }
+
+.reveal section.code-lg div.sourceCode pre code,
+.reveal section.code-lg .cell-output pre code { font-size: $code-size-lg; line-height: 1.4; }
+.reveal section.code-lg .card.exercise-editor { --exercise-font-size: #{$code-size-lg}; }
+
+.reveal section.code-xl div.sourceCode pre code,
+.reveal section.code-xl .cell-output pre code { font-size: $code-size-xl; line-height: 1.4; }
+.reveal section.code-xl .card.exercise-editor { --exercise-font-size: #{$code-size-xl}; }
+
 // =====================================================================
 //  Outline (TOC) slide — numbered list, gold numerals, dark text
 //  (overrides reveal's blue link colour)
@@ -126,12 +156,12 @@ $code-color: $cu-dark !default;
 .reveal section#TOC nav[role="doc-toc"] > ul {
   list-style: none;
   counter-reset: toc;
-  margin: 0.5em 0 0;
+  margin: 0.3em 0 0;
 }
 .reveal section#TOC nav[role="doc-toc"] > ul > li {
   counter-increment: toc;
-  font-size: 1.5em;
-  margin-bottom: 0.6em;
+  font-size: 1.05em;
+  margin-bottom: 0.35em;
   padding-left: 0;
   display: flex;
   align-items: baseline;
@@ -218,7 +248,7 @@ $code-color: $cu-dark !default;
 // Use the .section helper class on "#" slides: # My Section {.section}
 .reveal section.section h1,
 .reveal section.section h2 {
-  font-size: 2.4em;
+  font-size: 2.5em;         // match magi `simple` theme h1
   font-weight: 600;
   color: $cu-gold;          // the carousel's "current" entry — gold marks
   border: none;             // the live section against the gray neighbours
@@ -279,7 +309,7 @@ $code-color: $cu-dark !default;
   font-weight: 500;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  font-size: 3.4em;
+  font-size: 2.5em;         // match magi `simple` theme h1
   line-height: 1;
   margin-bottom: 0.4em;
 }

@@ -1,0 +1,360 @@
+---
+title: "A Comparison of Methods for ODE Inference"
+# subtitle: "Output Error · WENDy · simode · CollocInfer · MAGI"
+author:
+  - "Jack Krebsbach"
+date: today
+institute: "Applied Mathematics · CU Boulder"
+format:
+  live-revealjs:                        # quarto-live (webR) ⇒ optional interactive R cells
+    theme: [default, cu-boulder.scss]   # CU Boulder × Metropolis theme
+    slide-number: c/t                   # numbering = fraction (e.g. 3/18)
+    progress: true                      # gold progress bar
+    transition: none                    # only .section dividers animate
+    transition-speed: slow
+    incremental: false
+    width: 1050                           # match magi's logical canvas (3:2) so
+    height: 700                           # text renders at the same relative size
+    footer: ""
+    smaller: true 
+    title-slide-attributes:
+      data-background-color: "#000000"
+      data-background-image: img/cu-boulder-logo.svg
+      data-background-size: 24%
+      data-background-position: 5% 90%
+    include-after-body:
+      - cu-webr-status.html      # run spinner + timing chip (only shows if webR cells run)
+      - cu-section-carousel.html # outline carousel on section divider slides
+    toc: false 
+    toc-title: "Outline"
+    toc-depth: 1
+engine: knitr
+html-math-method: mathjax
+knitr:
+  opts_chunk:
+    echo: true
+    fig-align: center
+webr:
+  engine-url: "https://webr.r-wasm.org/main/"
+  packages:
+    - pracma
+    - wendy
+  repos:
+    - https://jackkrebsbach.github.io/rwendy-wasm
+    - https://repo.r-wasm.org
+---
+
+## Setup {visibility="hidden"}
+
+<!-- Hidden slide must stay the FIRST heading: any content before the first
+     heading becomes a stray blank slide. The include registers the knitr
+     pass-through engines for {webr}; required whenever engine: knitr is used
+     with quarto-live. Leave in even if you add no live cells. -->
+
+{{< include ./_extensions/r-wasm/live/_knitr.qmd >}}
+
+# Introduction {.section transition="convex"}
+
+## Problem
+
+Using data from a D-dimensional system of differential equations,
+
+$$\dot{\mathbf{u}}(t) = \mathbf{f}\big(\mathbf{u}(t),\,\mathbf{p},\, t\big)\in \mathbb{R}^D , \qquad \mathbf{u}(t_0) \in \mathbb{R}^D$$
+
+ *Goal:* estimate the parameters $\mathbf{p}$ and initial condition $\mathbf{u}_0$
+
+- Assume the data is noisy:
+   $$
+   \mathbf{u}_m = \mathbf{u}(t_m) + \epsilon_m \quad \epsilon_m \sim \mathcal{N}(0, \sigma^2)
+   $$
+- Consider the case where some states are **unobserved** or measured **asynchronously**
+
+## Overview of Inference Methods
+
+::: {.cublock}
+- **Output Error** — forward-solve nonlinear least squares
+- **WENDy** — weak-form 
+- **simode** — separable integral matching
+- **CollocInfer** — generalized profiling (collocation)
+- **MAGI** — manifold-constrained Gaussian process (Bayesian)
+:::
+
+:::{.fragment}
+We are interested in the following properties:
+
+ **initial guess**, **forward solves**, **unobserved states**, **noise robustness**, **cost**, **uncertainty quantification**
+:::
+
+## ODE Systems
+
+| System | Characteristic | Equation |
+|---|---|---|
+| **Logistic** | monotone | $\dot u = r\,u\,(1 - u/K)$ |
+| **Lotka–Volterra** | cyclic | $\dot x = \alpha x - \beta xy,\;\; \dot y = \delta xy - \gamma y$ |
+| **Lorenz** | chaotic | $\dot x = \sigma(y-x),\;\dot y = x(\rho - z) - y,\;\dot z = xy - \beta z$ |
+
+
+- Note that all three are **linear in the parameters**, the focus of this talk
+
+# Methods for inference {.section transition="convex"}
+
+## Output Error {.code-lg}
+
+**Idea:** Nonlinear Least Squares to estimate the initial condition $\mathbf{u}_0$ and parameters $\mathbf{p}$ jointly
+
+$$
+  (\mathbf{\hat{p}}, \ \mathbf{\hat{u}}_0) = \arg\min_{\mathbf{p}, \ \mathbf{u}_0}\; \big\| \mathbf{y} - \mathbf{\hat{u}}(t;\mathbf{u}_0,\mathbf{p})\big\|_2^2  
+$$
+
+$$
+  \mathbf{\hat{u}}(t;\mathbf{u}_0,\mathbf{p})\text{ estimated via numerical integration (ex runge kutta)}
+$$
+
+- Forward solve at every iteration, computationally expensive
+- Initial guess ($\mathbf{p}_0, \ \mathbf{u}_0$) required and sensitive
+- Fragile under noise, non-convex landscape 
+- Wrong basin of convergence and optimization may diverge
+  
+
+## WENDy
+
+**Weak-form Estimation of Nonlinear Dynamics.** Multiply each equation by a smooth, compactly-supported test function $\varphi(t)$ and integrate:
+
+$$\int_0^T \varphi\, \dot{u}_d \, dt = \int_0^T \varphi\, f_d(\mathbf{u},\mathbf{p}, t) \, dt$$
+
+:::{.fragment}
+$$\big\downarrow\ \text{integration by parts}$$
+
+$$-\int_0^T \dot{\varphi}\, u_d \, dt = \int_0^T \varphi\, f_d(\mathbf{u},\mathbf{p}, t) \, dt$$
+:::
+
+:::{.incremental}
+- Boundary term vanishes ($\varphi$ compactly supported) → the derivative moves onto the **known** test function: **no derivative of the noisy state $\mathbf{u}$, no forward solve**
+- Equality now holds in an *averaged* (weak) sense — integration **smooths** noise instead of amplifying it
+:::
+
+## From weak form to regression
+
+:::: {.columns}
+::: {.column width="55%"}
+Pick $K$ test functions $\varphi_k$ ($C^\infty$ bumps) across the domain and discretize the integrals (trapezoid) into $\Phi,\dot{\Phi}\in\mathbb{R}^{K\times(M+1)}$:
+
+$$-\dot{\Phi}\,\mathbf{U} \;\approx\; \Phi\,\mathbf{F}(\mathbf{p},\mathbf{U},\mathbf{t})$$
+
+:::{.fragment}
+With $\mathbf{b} := -\dot{\Phi}\mathbf{U}$ and $\mathbf{g}(\mathbf{p}) := \Phi\,\mathbf{F}(\mathbf{p},\mathbf{U},\mathbf{t})$,
+
+$$\mathbf{g}(\mathbf{p}) \approx \mathbf{b}$$
+
+**Linear-in-parameters** ⇒ a *linear* system ⇒ **no initial guess**.
+:::
+:::
+
+::: {.column width="45%"}
+```{r}
+#| echo: false
+#| fig-width: 4.5
+#| fig-height: 2.5
+
+# C-infinity bump function
+bump <- function(t, center = 0, radius = 1, eta = 1) {
+  x <- (t - center) / radius
+  inner <- 1 - x^2
+  ifelse(inner > 0, exp(-eta / inner), 0)
+}
+
+# Plot many overlapping test functions
+t <- seq(0, 10, length.out = 1000)
+K <- 15
+centers <- seq(1, 9, length.out = K)
+radius <- 0.8
+
+colors <- colorRampPalette(c("#2a76dd", "#CFB87C", "#dc3545"))(K)
+
+par(mar = c(4, 4, 2, 1))
+plot(NULL, xlim = c(0, 10), ylim = c(0, 0.5),
+     xlab = "t", ylab = expression(varphi[k](t)),
+     main = paste(K, "Test Functions"))
+for (i in seq_along(centers)) {
+  y <- bump(t, center = centers[i], radius = radius)
+  lines(t, y, col = colors[i], lwd = 1.5)
+}
+```
+:::
+::::
+
+## Errors-in-variables → IRLS
+
+The noise $\mathcal{E}$ ($\mathbf{U}=\mathbf{U}^\star+\mathcal{E}$) appears on **both** sides of $\mathbf{g}(\mathbf{p})\approx\mathbf{b}$ — ordinary least squares is **not consistent**.
+
+:::{.fragment}
+Linearize the residual (preserves Gaussianity), form its covariance $S(\mathbf{p})$, and whiten — *iteratively reweighted least squares*:
+
+$$\hat{\mathbf{p}}_{n+1} = \arg\min_{\mathbf{p}}\;\big\|\, S(\mathbf{p}_n)^{-1/2}\,(\mathbf{g}(\mathbf{p}) - \mathbf{b})\,\big\|_2^2$$
+:::
+
+:::{.fragment}
+- **Fast** (no forward solves) · **robust** to large noise (~30%) · handles **chaotic** systems
+- **No initial guess** for linear-in-parameters systems
+- IC + state estimation and UQ via the `rwendy` package *(in progress)*
+:::
+
+::: {.notes}
+Paper benchmarks: logistic, LV, FitzHugh-Nagumo, Hindmarsh-Rose, protein transduction. Lorenz / chaotic conclusion supported by the weak-form line of work and our benchmark.
+:::
+
+## simode
+
+**Separable integral matching** — two stages, no forward solve in stage 1.
+
+1. **Smooth** the data (smoothing spline, GCV), then match the **integral form** $\int \mathbf{f}$, not derivatives.
+2. **Refine** with nonlinear least squares, seeded by stage 1 (this stage *does* forward-solve).
+
+- **Linear (separable) parameters** ⇒ closed form ⇒ **no initial guess**; estimates $\mathbf{u}_0$ too.
+- Integral matching **avoids noisy derivative estimation** → more stable than gradient matching.
+- Authors recommend the stage-1 estimate as an **initial guess for other solvers** (incl. CollocInfer / Output Error).
+- Generally needs a **fully observed** system (partial obs only via reconstruction).
+
+## CollocInfer
+
+**Generalized profiling** (Ramsay et al. 2007) — collocation, **no forward solve**.
+
+Represent each state in a **B-spline basis** $\;x(t) = \boldsymbol\Phi(t)\,\mathbf{c}$, then nest two optimizations:
+
+- **Inner:** best coefficients $\mathbf{c}$ given $\boldsymbol\theta$ — data fit **+** ODE-fidelity penalty (weight $\lambda$).
+- **Outer:** best $\boldsymbol\theta$ given the profiled trajectory (fit to *observed* states only).
+
+- Handles **unobserved** states (set `NA`) and indirect observation.
+- **Initial guess** for $\boldsymbol\theta$ required; many local minima; $\lambda$ must be tuned.
+
+## MAGI
+
+**Manifold-constrained Gaussian process** — fully Bayesian.
+
+- GP prior on the states, **constrained to the ODE manifold**: at the discretization points the GP derivative must equal $\mathbf{f}(\mathbf{u},\boldsymbol\theta)$ — enforces dynamics with **no forward solve**.
+- Samples the **joint posterior** of states **and** parameters via **Hamiltonian Monte Carlo**.
+- **No initial guess**; handles **fully unobserved** and **asynchronously observed** components.
+- Cost grows with discretization density — **computationally expensive** and **much slower** than the other methods here.
+
+::: {.notes}
+MAGI is fast *relative to other Bayesian / forward-solve methods*, but it is the most expensive method in THIS comparison set (full MCMC vs. fast point estimators). State that plainly.
+:::
+
+## Methods Overview
+
+| Method | Initial guess? | Forward solve? | Unobserved states? | Noise | Cost | UQ |
+|---|---|---|---|---|---|---|
+| **Output Error** | required | yes (many) | if identifiable | fragile | high | NLS asymptotics |
+| **WENDy** | no (LiP) | **no** | `rwendy` (WIP) | **high** | **very low** | GLS covariance |
+| **simode** | no (sep.) | stage 2 | limited | good | low | profile likelihood |
+| **CollocInfer** | required | **no** | **yes** | good | medium | — |
+| **MAGI** | no | **no** | **yes + async** | good | **high** | full posterior |
+
+# Benchmark {.section transition="convex"}
+
+## Benchmark setup
+
+- **Systems:** Logistic, Lotka–Volterra, Lorenz.
+- **Noise:** additive Gaussian at <!-- TODO: levels, e.g. 1%, 5%, 10%, 20% --> ; <!-- TODO: # timepoints --> points; <!-- TODO: # trials --> trials.
+- **Metrics:**
+  - **Accuracy** — relative parameter error $\|\hat{\boldsymbol\theta} - \boldsymbol\theta^*\| / \|\boldsymbol\theta^*\|$.
+  - **Cost** — wall-clock runtime.
+  - **Robustness** — success rate / error vs. noise.
+
+<!-- TODO: state hardware, solver tolerances, and Output Error initial-guess protocol. -->
+
+## Logistic — monotone
+
+<!-- TODO: drop in figure: data + fitted trajectories per method -->
+::: {.cublock}
+::: {.cublock-title}
+FIGURE — logistic fits + error-vs-noise
+:::
+`img/results_logistic.svg`  ·  replace with your benchmark plot
+:::
+
+| Method | Rel. error | Runtime | Notes |
+|---|---|---|---|
+| Output Error |  |  |  |
+| WENDy |  |  |  |
+| simode |  |  |  |
+| CollocInfer |  |  |  |
+| MAGI |  |  |  |
+
+## Lotka–Volterra — cyclic
+
+::: {.cublock}
+::: {.cublock-title}
+FIGURE — predator–prey fits + error-vs-noise
+:::
+`img/results_lotka_volterra.svg`  ·  replace with your benchmark plot
+:::
+
+| Method | Rel. error | Runtime | Notes |
+|---|---|---|---|
+| Output Error |  |  |  |
+| WENDy |  |  |  |
+| simode |  |  |  |
+| CollocInfer |  |  |  |
+| MAGI |  |  |  |
+
+## Lorenz — chaotic
+
+::: {.cublock}
+::: {.cublock-title}
+FIGURE — Lorenz fits + error-vs-noise
+:::
+`img/results_lorenz.svg`  ·  replace with your benchmark plot
+:::
+
+| Method | Rel. error | Runtime | Notes |
+|---|---|---|---|
+| Output Error |  |  | basin-of-convergence sensitivity |
+| WENDy |  |  | weak form handles chaos |
+| simode |  |  |  |
+| CollocInfer |  |  |  |
+| MAGI |  |  |  |
+
+::: {.notes}
+This is the slide where Output Error is expected to break and the weak-form / collocation methods earn their keep. Lead with the punchline.
+:::
+
+## Summary of results
+
+<!-- TODO: one heatmap or ranked table — method × system, colored by accuracy and/or cost -->
+
+::: {.cublock}
+::: {.cublock-title}
+Headline (fill from your data)
+:::
+- Derivative-free methods (**WENDy**, **simode**, **CollocInfer**) avoid the forward-solve cost and the initial-guess trap.
+- **WENDy** fastest + most robust under heavy noise and chaos.
+- **MAGI** most informative (full posterior, unobserved + async) but **much more expensive**.
+- **Output Error** competitive only with a good initial guess and low noise.
+:::
+
+## Takeaways {.section transition="convex"}
+
+
+| If you need… | Reach for |
+|---|---|
+| Speed + heavy noise + chaos | **WENDy** |
+| No initial guess, linear params, also $\mathbf{u}_0$ | **simode** / **WENDy** |
+| Unobserved states, no Bayesian budget | **CollocInfer** |
+| Full uncertainty, unobserved/async data | **MAGI** |
+| A baseline with a trusted initial guess | **Output Error** |
+
+
+## {.standout background-color="#000000" background-image="img/cu-boulder-logo.svg" background-size="24%" background-position="center 85%"}
+
+Questions?
+
+# Appendix {.appendix .unlisted background-image="img/cu-boulder-logo-dark.svg" background-size="22%" background-position="5% 90%"}
+
+## References
+
+- **Output Error / single-shooting** — Bard (1974), *Nonlinear Parameter Estimation*; classical forward-solve NLS.
+- **WENDy** — Bortz, Messenger & Dukic (2023). *Direct Estimation of Parameters in ODE Models Using WENDy: Weak-Form Estimation of Nonlinear Dynamics.* **Bull. Math. Biol.** 85(110). Also Rummel et al. (2025), *WENDy for Nonlinear-in-Parameters ODEs*, arXiv:2502.08881.
+- **simode** — Yaari & Dattner (2018). *simode: R Package for Statistical Inference of ODEs Using Separable Integral-Matching.* arXiv:1807.04202. Builds on Dattner & Klaassen (2015); Dattner (2015), *Biometrics*.
+- **CollocInfer** — Hooker, Xiao & Ramsay (2016). *CollocInfer: A Library for Collocation Inference in Differential Equation Models.* **J. Stat. Softw.** 75(2). Method: Ramsay, Hooker, Campbell & Cao (2007), *JRSS-B*.
+- **MAGI** — Wong, Yang & Kou (2024). *magi: A Package for Inference of Dynamic Systems… via Manifold-Constrained Gaussian Processes.* Method: Yang, Wong & Kou (2021), *PNAS* 118(15).
